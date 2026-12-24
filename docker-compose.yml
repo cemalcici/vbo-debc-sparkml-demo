@@ -1,0 +1,25 @@
+services:
+  sparkml:
+    build:
+      context: .
+      args:
+        KULLANICI_UID: ${KULLANICI_UID:-1000}
+    init: true
+    # Jupyter tokensız: portlar yalnız yerel arayüze bağlanır, 127.0.0.1 kısmını kaldırmayın.
+    # Güvenilir kişisel bilgisayar ve Docker Engine 28+ varsayılır; ayrıntı README'de.
+    ports:
+      - "127.0.0.1:8888:8888" # JupyterLab
+      - "127.0.0.1:4040:4040" # Spark UI
+    volumes:
+      - .:/workspace
+    environment:
+      # local modda bütün iş driver JVM'inde döner; executor belleği ayrıca ayarlanmaz
+      SPARK_DRIVER_MEMORY: 2g
+    mem_limit: 4g
+    # imajda curl yok; `docker compose ps` "healthy" gösterene kadar JupyterLab hazır değildir
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8888/api', timeout=3)"]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+      start_period: 20s
